@@ -5,7 +5,7 @@ FixedPageUI [
 	SelectionColor = #f5fc0c
 	WindowMargin = 2 4 2 4
 	PageSpacing = 4 4
-	InvertColors = false
+	InvertColors = {{SUMATRA_INVERT_COLORS}}
 	HideScrollbars = false
 ]
 ComicBookUI [

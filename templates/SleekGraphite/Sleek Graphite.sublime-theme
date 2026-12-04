@@ -1,0 +1,49 @@
+{
+	"extends": "Default Dark.sublime-theme",
+	"variables":
+	{
+		"base_hue": "hsl(228, 12%, 50%)",
+
+		"ui_bg": "#1c1e24",
+		"text_fg": "#c3c7d0",
+		"link_fg": "#7aa2f7",
+
+		"button_bg": "#262931",
+
+		"sidebar_bg": "#1c1e24",
+		"sidebar_row_selected": "#262931",
+		"sidebar_heading": "#e8ebf2",
+		"sidebar_label": "#a8adb8",
+		"sidebar_label_selected": "#e8ebf2",
+		"sidebar_label_ignored": "#6b7080",
+
+		"panel_bg": "#1c1e24",
+		"overlay_bg": "#1c1e24",
+		"status_bar_bg": "#16171c",
+
+		"progress_bar_fg": "#7aa2f7",
+		"dialog_button_bg": "#2c3a55",
+		"icon_button_highlight": "#262931",
+
+		"tabset_dark_bg": "#16171c",
+		"tabset_dark_tint_mod": "color(white a(0.04))",
+
+		"quick_panel_label_color": "#a8adb8",
+		"quick_panel_path_label_color": "#6b7080",
+		"quick_panel_matched_label_color": "#7aa2f7",
+		"quick_panel_matched_path_label_color": "#8aa6e8",
+		"quick_panel_selected_row_bg": "#2c3a55",
+		"quick_panel_selected_label_color": "#e8ebf2",
+		"quick_panel_selected_path_label_color": "#a8adb8",
+		"quick_panel_selected_matched_path_label_color": "#9fbaf8"
+	},
+	"rules":
+	[
+		{
+			"class": "title_bar",
+			"style": "dark",
+			"bg": "#16171c",
+			"fg": "#c3c7d0"
+		}
+	]
+}

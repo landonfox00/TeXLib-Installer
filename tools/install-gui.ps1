@@ -210,6 +210,9 @@ $Xaml = @'
             <CheckBox x:Name="ChkHideJunction" Content="Hide the %USERPROFILE%\TeXLib junction if one is needed"/>
             <TextBlock Foreground="#FF5A6672" TextWrapping="Wrap" Margin="22,4,0,0"
                        Text="Only applies when the chosen path contains a space or comma. A visible junction is easier to find later, so this is off by default."/>
+            <CheckBox x:Name="ChkThemedSumatra" Content="Use the dark-themed SumatraPDF (Sleek Graphite build)" Margin="0,12,0,0"/>
+            <TextBlock Foreground="#FF5A6672" TextWrapping="Wrap" Margin="22,4,0,0"
+                       Text="The same SumatraPDF 3.5.2 with dark tabs, title bar and scrollbars, and dark pages (press i to switch pages back to white). It matches the Sublime Text theme. Replaces the official build if one is already installed here."/>
           </StackPanel>
         </Expander>
 
@@ -282,6 +285,7 @@ $CmbScheme       = $Win.FindName("CmbScheme")
 $SchemeNote      = $Win.FindName("SchemeNote")
 $TxtLibPath      = $Win.FindName("TxtLibPath")
 $ChkHideJunction = $Win.FindName("ChkHideJunction")
+$ChkThemedSumatra = $Win.FindName("ChkThemedSumatra")
 $ChkDryRun       = $Win.FindName("ChkDryRun")
 $PanelDetected   = $Win.FindName("PanelDetected")
 $ChkReSublime    = $Win.FindName("ChkReSublime")
@@ -524,7 +528,7 @@ function Get-InstallArgList {
     # silently re-downloads a 6 GB TeX Live tree.
     param(
         [string]$InstallTo, [string]$Scheme, [string]$LibPath,
-        [bool]$HideJunction, [bool]$DryRun,
+        [bool]$HideJunction, [bool]$DryRun, [bool]$ThemedSumatra,
         [bool]$ReSublime, [bool]$ReSublimeVisible,
         [bool]$ReSumatra, [bool]$ReSumatraVisible,
         [bool]$ReTexLive, [bool]$ReTexLiveVisible
@@ -536,6 +540,7 @@ function Get-InstallArgList {
     if ($LibPath)      { $argList += @("-TeXLibPath", $LibPath) }
     if ($HideJunction) { $argList += "-HideJunction" }
     if ($DryRun)       { $argList += "-DryRun" }
+    if ($ThemedSumatra) { $argList += "-ThemedSumatraPDF" }
     $reinstall = @()
     if ($ReSublime -and $ReSublimeVisible) { $reinstall += 'Sublime' }
     if ($ReSumatra -and $ReSumatraVisible) { $reinstall += 'SumatraPDF' }
@@ -551,6 +556,7 @@ function Get-InstallArgListFromControls {
         -LibPath $TxtLibPath.Text.Trim() `
         -HideJunction ([bool]$ChkHideJunction.IsChecked) `
         -DryRun ([bool]$S.DryRun) `
+        -ThemedSumatra ([bool]$ChkThemedSumatra.IsChecked) `
         -ReSublime ([bool]$ChkReSublime.IsChecked) -ReSublimeVisible ($ChkReSublime.Visibility -eq 'Visible') `
         -ReSumatra ([bool]$ChkReSumatra.IsChecked) -ReSumatraVisible ($ChkReSumatra.Visibility -eq 'Visible') `
         -ReTexLive ([bool]$ChkReTexLive.IsChecked) -ReTexLiveVisible ($ChkReTexLive.Visibility -eq 'Visible')
@@ -785,8 +791,15 @@ if ($SelfTest) {
     $ChkHideJunction.IsChecked = $false
     $S.DryRun = $false
     foreach ($c in @($ChkReSublime, $ChkReSumatra, $ChkReTexLive)) { $c.IsChecked = $false; $c.Visibility = 'Collapsed' }
+    # The real window's starting state, not one this test set: the themed
+    # SumatraPDF is opt-in, so an untouched box must keep the official build.
     Assert-Args "defaults -> silent full-scheme install, nothing extra" (Get-InstallArgListFromControls -InstallTo $installTo -Scheme 'full') `
-        @('-Silent','-InstallPath',$installTo,'-TexLiveScheme','full',$InstallPs1) @('-Reinstall','-DryRun','-HideJunction','-TeXLibPath')
+        @('-Silent','-InstallPath',$installTo,'-TexLiveScheme','full',$InstallPs1) @('-Reinstall','-DryRun','-HideJunction','-TeXLibPath','-ThemedSumatraPDF')
+
+    $ChkThemedSumatra.IsChecked = $true
+    Assert-Args "themed SumatraPDF box forwarded" (Get-InstallArgListFromControls -InstallTo $installTo -Scheme 'full') `
+        @('-ThemedSumatraPDF') @('-Reinstall')
+    $ChkThemedSumatra.IsChecked = $false
 
     $TxtLibPath.Text = 'C:\Somewhere\TeXLib'
     $ChkHideJunction.IsChecked = $true
