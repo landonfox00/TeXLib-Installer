@@ -89,6 +89,7 @@ The coupling that can rot silently is each GUI's phase table: they recognize the
 | `-TeXLibPath C:\path` | Override where the library lives. Also suppresses the junction and any pre-0.6.3 migration — an explicit path is taken as deliberate. |
 | `-Sandbox` | Skip every write outside `-InstallPath` / `-TeXLibPath` (PATH, HKCU associations, shortcuts). For developing *on* the installer. |
 | `-HideJunction` | Apply the hidden attribute to the `%USERPROFILE%\TeXLib` junction, which is created only when the library path contains a space or comma. Off by default (a visible junction is easier to diagnose). |
+| `-ThemedSumatraPDF` | Install the Sleek Graphite build of SumatraPDF 3.5.2 instead of the official one: a graphite dark theme (dark tabs, title bar, scrollbars and toolbar boxes) with dark pages, which the `i` key switches back to white. Its palette matches the Sublime theme. It is built from the official source plus [published patches](https://github.com/landonfox00/sumatrapdf-sleek/tree/3.5.2-sleek) and hash-pinned like every other download. Off by default. On an install that already has the official build, this swaps it in; a later run without the switch keeps whichever build is there. The GUI offers the same choice under **Advanced**. |
 
 A `texlib.config.json` next to `install.vbs` presets any of these — useful for lab deployment. Explicit command-line arguments always win:
 

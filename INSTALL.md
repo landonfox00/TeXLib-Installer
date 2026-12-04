@@ -179,6 +179,7 @@ A few details worth knowing:
 | `tools\install-console.bat -InstallPath C:\Tools\TeXLib` | Install to a non-default location (for example, if `%LOCALAPPDATA%` is on a small SSD). The library follows it, to `C:\Tools\TeXLib\Library`. |
 | `tools\install-console.bat -Silent` | No prompts; safe defaults; intended for unattended deployment. |
 | `tools\install-console.bat -HideJunction` | Hide the `%USERPROFILE%\TeXLib` junction (see [About the user-root junction](#about-the-user-root-junction)). Off by default. |
+| `tools\install-console.bat -ThemedSumatraPDF` | Install the dark-themed SumatraPDF (Sleek Graphite build), which matches the Sublime theme. Pages are dark too; press `i` in SumatraPDF to switch them back to white. If the official build is already installed, this replaces it. Off by default. In the installer window, this is the **Use the dark-themed SumatraPDF** box under **Advanced**. |
 
 You can combine flags: `tools\install-console.bat -OnlyTeXLib -Silent` is the typical lab-machine refresh.
 

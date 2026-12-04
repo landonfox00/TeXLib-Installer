@@ -10,6 +10,13 @@
 
 	"ignored_packages": ["Vintage"],
 
+	// Sleek Graphite: the installer's own package (Packages\Sleek Graphite), a
+	// dark theme in the same palette as the themed SumatraPDF build. Switch
+	// with UI: Select Theme / UI: Select Color Scheme, or delete these two
+	// lines for Sublime's defaults.
+	"theme": "Sleek Graphite.sublime-theme",
+	"color_scheme": "Packages/Sleek Graphite/Sleek Graphite.sublime-color-scheme",
+
 	// NOTE: there is deliberately no "update_check" here. v0.7.2 added
 	// `"update_check": false` believing it suppressed Sublime's "Update
 	// Available" dialog on this pinned portable build. It never did:

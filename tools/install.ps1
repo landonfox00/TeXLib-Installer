@@ -77,6 +77,16 @@
     visible junction is easier to discover and diagnose. No effect when no
     junction is needed, which is the normal case as of 0.6.3.
 
+.PARAMETER ThemedSumatraPDF
+    Install the Sleek Graphite build of SumatraPDF 3.5.2 instead of the
+    official one: the same version with a graphite dark theme (dark tabs,
+    title bar, scrollbars and toolbar boxes) and dark pages, which the i key
+    toggles back to white. It is built from the official 3.5.2 source plus
+    the patches published with it, and pinned by SHA256 like every other
+    download. Off by default. On a machine that already has the official
+    build, this swaps it for the themed one; running later without the switch
+    keeps whichever build is installed.
+
 .PARAMETER TeXLibPath
     Override where the TeXLib library lives. Defaults to <InstallPath>\Library,
     so it sits alongside the Sublime plugin and moves with -InstallPath.
@@ -164,6 +174,7 @@ param(
     [string]$TexLiveScheme = 'full',
     [switch]$Sandbox,
     [switch]$HideJunction,
+    [switch]$ThemedSumatraPDF,
     [switch]$VerifyDownloads,
     [switch]$Verify,
     # A comma-separated STRING, not a [string[]] with a ValidateSet, because
@@ -831,6 +842,19 @@ $Downloads = @{
         "Type" = "Static"
         "Hash" = "66CCB395C9184DCE6822DFBB9970C877383B3EAD6D9417B5106A844AAC512989"
     }
+    # -ThemedSumatraPDF: the same 3.5.2 with the Sleek Graphite dark theme.
+    # Built from tag 3.5.2rel plus the patches on the 3.5.2-sleek branch of
+    # github.com/landonfox00/sumatrapdf-sleek, which is also where the
+    # GPLv3 source for this binary lives. The zip holds one exe named
+    # SumatraPDF-<version>-sleek-64.exe; the "-sleek-" infix is how the swap
+    # in section 12 and the settings in 16e recognise the themed build on disk. To bump:
+    # rebuild from the branch, attach the new zip to a new release, re-pin.
+    "sumatra-sleek" = @{
+        "Url"  = "https://github.com/landonfox00/sumatrapdf-sleek/releases/download/3.5.2-sleek.1/SumatraPDF-3.5.2-sleek-64.zip"
+        "File" = "SumatraPDF-3.5.2-sleek-64.zip"
+        "Type" = "Static"
+        "Hash" = "C1EAD8844514BA97DC6F0C787AEE13C8E6D6C9F2832D0E7A27C308A7D7118A22"
+    }
     "texlive" = @{
         "Url"     = "https://mirror.ctan.org/systems/texlive/tlnet/install-tl.zip"
         "HashUrl" = "https://mirror.ctan.org/systems/texlive/tlnet/install-tl.zip.sha512"
@@ -900,7 +924,13 @@ $TeXLibVersion = "v0.8.0"   # what -Version reports as the library it installs
 # The SumatraPDF portable exe is named by version (SumatraPDF-3.5.2-64.exe).
 # Derive it ONCE from the pinned zip filename so a version bump only touches the
 # $Downloads entry above instead of five scattered string literals.
-$SumatraExeName = $Downloads["sumatra"].File -replace '\.zip$', '.exe'
+#
+# -ThemedSumatraPDF swaps which $Downloads entry is the SumatraPDF this run
+# installs; everything downstream reads $SumatraKey / $SumatraExeName.
+$SumatraKey     = if ($ThemedSumatraPDF) { "sumatra-sleek" } else { "sumatra" }
+$SumatraExeName = $Downloads[$SumatraKey].File -replace '\.zip$', '.exe'
+# Glob matching only the themed build's exe (see the "sumatra-sleek" pin).
+$SumatraThemedGlob = "SumatraPDF-*-sleek-*.exe"
 
 
 # =============================================================================
@@ -1834,7 +1864,11 @@ if ($InstallComponents) {
     Add-PreflightOK "Installing an isolated portable Sublime Text under $SublimeDir (any existing Sublime is left untouched; our texlib_builder plugin is scoped to it)"
 
     # 7g. SumatraPDF: always a portable copy.
-    Add-PreflightOK "Installing a portable SumatraPDF (any existing install is left untouched)"
+    if ($ThemedSumatraPDF) {
+        Add-PreflightOK "Installing a portable SumatraPDF, Sleek Graphite build (-ThemedSumatraPDF; any existing install is left untouched)"
+    } else {
+        Add-PreflightOK "Installing a portable SumatraPDF (any existing install is left untouched)"
+    }
 }
 
 # 7h. Library location.
@@ -1987,7 +2021,8 @@ if ($DryRun) {
         Write-Host "  * Write $BaseDir\VERSION" -ForegroundColor Gray
     } else {
         Write-Host "  * Install Sublime Text to $SublimeDir" -ForegroundColor Gray
-        Write-Host "  * Install SumatraPDF to $SumatraDir"   -ForegroundColor Gray
+        $SumatraBuild = if ($ThemedSumatraPDF) { " (Sleek Graphite build)" } else { "" }
+        Write-Host "  * Install SumatraPDF$SumatraBuild to $SumatraDir" -ForegroundColor Gray
         Write-Host "  * Install TeX Live to $TexLiveDir (scheme-$TexLiveScheme, $($SchemeSize[$TexLiveScheme]))" -ForegroundColor Gray
         Write-Host "  * $TeXLibPlan" -ForegroundColor Gray
         if ($Sandbox) {
@@ -2365,7 +2400,18 @@ if ($InstallComponents) {
 
     # ---- SumatraPDF ----
     $InstallSumatra = $true
-    if (Test-Path $SumatraDir) {
+    # -ThemedSumatraPDF against an install that holds the official build is
+    # an explicit request for the other build, so swap it without the
+    # skip-or-reinstall question (which -Silent, and so the GUI, would answer
+    # "skip"). The reverse never happens implicitly: a run WITHOUT the switch
+    # keeps a themed build that is already there.
+    $SwapToThemed = $ThemedSumatraPDF -and (Test-Path $SumatraDir) -and
+                    -not (Get-ChildItem -Path $SumatraDir -Filter $SumatraThemedGlob -ErrorAction SilentlyContinue)
+    if ($SwapToThemed) {
+        Write-Host ""
+        Write-Host "  [-ThemedSumatraPDF] Replacing the official SumatraPDF with the Sleek Graphite build" -ForegroundColor Yellow
+        Remove-Item $SumatraDir -Recurse -Force -ErrorAction SilentlyContinue
+    } elseif (Test-Path $SumatraDir) {
         Write-Host ""
         Write-Host "SumatraPDF is already installed." -ForegroundColor Yellow
         if (Read-SkipOrReinstall -ComponentName "SumatraPDF") {
@@ -2379,7 +2425,7 @@ if ($InstallComponents) {
     if ($InstallSumatra) {
         try {
             $ZipPath = "$TempDir\sumatra.zip"
-            Get-SourceFile -Key "sumatra" -DestPath $ZipPath
+            Get-SourceFile -Key $SumatraKey -DestPath $ZipPath
             Expand-Archive -Path $ZipPath -DestinationPath $SumatraDir
         } catch {
             Write-Host "SumatraPDF install failed: $_" -ForegroundColor Red
@@ -2800,6 +2846,24 @@ try {
         Write-Host "  [WARN] templates\QuietLatextoolsCache missing from this release folder; the cache banner stays." -ForegroundColor Yellow
     }
 
+    # 16a-4. Deploy the Sleek Graphite theme package: a UI theme that extends
+    # Sublime's own Default Dark (only its color variables change), a color
+    # scheme with LaTeX-specific rules, and the widget scheme for the find and
+    # command-palette boxes. Its palette is the one the -ThemedSumatraPDF
+    # build uses, so editor and viewer match side by side. The Preferences
+    # template (16d) selects it; anyone can switch with UI: Select Theme /
+    # UI: Select Color Scheme. Copied unconditionally, like the package above,
+    # so -Repair refreshes it and the MANIFEST covers it.
+    $SleekTpl  = "$ScriptDir\templates\SleekGraphite"
+    $SleekDest = "$PackagesDir\Sleek Graphite"
+    if (Test-Path "$SleekTpl\Sleek Graphite.sublime-theme") {
+        New-Item -ItemType Directory -Force -Path $SleekDest | Out-Null
+        Copy-Item "$SleekTpl\*" $SleekDest -Force
+        Write-Host "  Deployed the Sleek Graphite theme package" -ForegroundColor Green
+    } else {
+        Write-Host "  [WARN] templates\SleekGraphite missing from this release folder; Sublime falls back to its default theme." -ForegroundColor Yellow
+    }
+
     # 16b. Deploy the TeXLib custom builder + bundled spell-check dictionary.
     # Source of truth is the bundle; when reusing an already-synced library (no
     # bundle in this installer copy), pull the same files from the library's own
@@ -3035,6 +3099,12 @@ try {
             $TxtSublime = "$SublimeDir\sublime_text.exe".Replace("\", "\\")
             $Content = Get-Content $SumatraTpl -Raw
             $Content = $Content.Replace("{{SUBLIME_EXE}}", $TxtSublime)
+            # Dark pages come with the themed build only, and are derived from
+            # the exe 12b found on disk rather than from -ThemedSumatraPDF, so
+            # a later -Repair or -Update without the switch keeps them. The i
+            # key toggles them for the session either way.
+            $InvertPages = if ($SumatraExeName -like $SumatraThemedGlob) { "true" } else { "false" }
+            $Content = $Content.Replace("{{SUMATRA_INVERT_COLORS}}", $InvertPages)
             Set-Content -Path "$SumatraDir\SumatraPDF-settings.txt" -Value $Content -Encoding UTF8
         }
     }
